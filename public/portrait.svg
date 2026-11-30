@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="780" viewBox="0 0 600 780">
+  <!-- 가상 영정: 실제 인물이 아닌 회색 실루엣 -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#d9d9d7"/>
+      <stop offset="1" stop-color="#9c9c9a"/>
+    </radialGradient>
+    <linearGradient id="fig" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f5f5e"/>
+      <stop offset="1" stop-color="#444443"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="780" fill="url(#bg)"/>
+  <ellipse cx="300" cy="300" rx="112" ry="138" fill="url(#fig)"/>
+  <rect x="262" y="410" width="76" height="70" fill="#4f4f4e"/>
+  <path d="M40 780 C 60 590, 170 500, 300 500 C 430 500, 540 590, 560 780 Z" fill="url(#fig)"/>
+</svg>

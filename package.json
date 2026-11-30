@@ -1,0 +1,21 @@
+{
+  "name": "memorial-3d",
+  "version": "1.0.0",
+  "description": "온라인 조문관 3D 빈소 시안 (Three.js)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b0b0b" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>온라인 조문관 (시안)</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <!-- 1. 시작 화면 (JS 로딩 전에도 바로 보이도록 HTML에 직접 작성) -->
+    <section id="start" class="screen screen--start">
+      <div class="start__inner">
+        <figure class="portrait">
+          <img src="./portrait.svg" alt="영정 (가상 이미지)" width="150" height="195" />
+        </figure>
+        <h1 class="start__title" data-text="deceased.title">고(故) 홍길동님</h1>
+        <p class="start__intro" data-text="intro">먼 곳에서도 마음을 전하실 수 있습니다.<br />아래 버튼을 누르면 빈소로 안내합니다.</p>
+        <button id="btn-enter" class="btn btn--primary" disabled>준비 중입니다…</button>
+      </div>
+    </section>
+
+    <!-- 2~4. 조문 진행 -->
+    <section id="ceremony" class="screen screen--ceremony" hidden>
+      <div id="caption" class="caption" hidden>
+        <span class="caption__who"></span>
+        <span class="caption__text"></span>
+      </div>
+      <div class="dock">
+        <ol class="progress" aria-label="조문 단계"></ol>
+        <p id="hint" class="hint"></p>
+        <button id="btn-step" class="btn btn--primary"></button>
+      </div>
+    </section>
+
+    <!-- 5. 마무리 -->
+    <section id="finish" class="screen screen--finish" hidden>
+      <div class="finish__inner">
+        <h2 class="finish__title">조문을 마치셨습니다</h2>
+        <p class="finish__sub">고인의 명복을 빕니다.</p>
+
+        <div class="card">
+          <h3 class="card__title">방명록</h3>
+          <form id="guestbook" class="guestbook" autocomplete="off">
+            <label>이름<input name="name" type="text" maxlength="20" placeholder="예) 김철수" /></label>
+            <label>남기실 말씀<textarea name="msg" rows="3" maxlength="200" placeholder="예) 삼가 고인의 명복을 빕니다."></textarea></label>
+            <button type="submit" class="btn btn--secondary">남기기</button>
+          </form>
+          <p id="guestbook-done" class="done" hidden>남겨 주셔서 감사합니다.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="card__title" data-text="account.label">조의금 안내 (예시)</h3>
+          <div class="account">
+            <div>
+              <div class="account__bank"></div>
+              <div class="account__number"></div>
+              <div class="account__holder"></div>
+            </div>
+            <button id="btn-copy" class="btn btn--small">복사</button>
+          </div>
+          <p class="account__note"></p>
+        </div>
+
+        <button id="btn-restart" class="btn btn--ghost">처음으로</button>
+      </div>
+    </section>
+
+    <div class="draft-badge" data-text="draftNotice">시안 · 실제 서비스 화면과 다를 수 있음</div>
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
