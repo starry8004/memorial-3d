@@ -80,6 +80,9 @@ export class Person {
       rHand: find(/R_Hand$/),
       lHand: find(/L_Hand$/),
       lUpperArm: find(/L_UpperArm$/),
+      rUpperArm: find(/R_UpperArm$/),
+      lForearm: find(/L_Forearm$/),
+      rForearm: find(/R_Forearm$/),
       lFoot: find(/L_Foot$/),
       lThigh: find(/L_Thigh$/),
       rThigh: find(/R_Thigh$/),
@@ -101,6 +104,8 @@ export class Person {
     // 절: 허리(waist)와 목(neck)을 0~1로 따로 숙임
     this.bow = { waist: 0, neck: 0 };
     this.bowDeg = { waist: 42, neck: 18 };
+    this._applied = [];
+    this.armFollow = 1; // 절할 때 팔을 다리 쪽으로 붙이는 정도 (0 = 몸통 따라감)
     this.play('idle', 0);
   }
 
@@ -122,6 +127,12 @@ export class Person {
 
   update(dt) {
     if (dt <= 0) return;
+    // 지난 프레임에 덧붙인 절 회전을 먼저 되돌림 (동작 값이 그대로면 mixer가 다시 쓰지 않아 누적되므로)
+    for (let i = this._applied.length - 1; i >= 0; i--) {
+      const [bone, q] = this._applied[i];
+      bone.quaternion.premultiply(q.invert());
+    }
+    this._applied.length = 0;
     this.mixer.update(dt);
     if (this.bow.waist > 0 || this.bow.neck > 0) this.applyBow();
   }
@@ -141,6 +152,9 @@ export class Person {
       [spine2, w * 0.2],
       [neck, n * 0.5],
       [head, n * 0.5],
+      // 팔: 몸통이 숙여진 만큼 되돌리고 조금 더 뒤로 → 팔이 다리에 붙어 손이 허벅지 앞을 따라 내려감
+      [this.bones.lUpperArm, -w * (this.armK ?? 1.05) * this.armFollow],
+      [this.bones.rUpperArm, -w * (this.armK ?? 1.05) * this.armFollow],
     ];
     this.root.updateMatrixWorld(true);
     _axis.set(1, 0, 0).applyQuaternion(this.root.getWorldQuaternion(_q)); // 몸 기준 오른쪽
@@ -149,7 +163,9 @@ export class Person {
       bone.parent.getWorldQuaternion(_pq);
       // 월드 축 → 부모 기준 축으로 변환 후 회전을 덧붙임
       const local = _axis.clone().applyQuaternion(_pq.clone().invert());
-      bone.quaternion.premultiply(_q.setFromAxisAngle(local, angle));
+      const dq = new THREE.Quaternion().setFromAxisAngle(local, angle);
+      bone.quaternion.premultiply(dq);
+      this._applied.push([bone, dq]);
       bone.updateMatrixWorld(true);
     }
   }

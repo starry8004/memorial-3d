@@ -56,7 +56,7 @@ export class CameraRig {
     const p = root.position;
     if (mode === 'side') {
       const S = { ...CAMC.side, ...(this.opts || {}) };
-      outPos.copy(p).addScaledVector(r, -S.right).addScaledVector(f, S.forward).setY(S.up);
+      outPos.copy(p).addScaledVector(r, S.flip ? S.right : -S.right).addScaledVector(f, S.forward).setY(S.up);
       outTarget.copy(p).addScaledVector(f, S.lookAhead).setY(S.lookUp);
     } else {
       const F = { ...(mode === 'close' ? CAMC.close : CAMC.follow), ...(this.opts || {}) };
@@ -247,7 +247,7 @@ export class Ceremony {
 
   /** 측면에서 목례가 잘 보이도록 (몸을 비스듬히 보는 자리) */
   bowView(target) {
-    this.rig.follow(target, 'side', { lookAhead: 0.15, right: 2.6 });
+    this.rig.follow(target, 'side', { lookAhead: 1.1, right: 2.2, forward: -1.3, up: 1.7, flip: true }); // 상주 반대쪽 비스듬한 뒤에서 (영정과 함께)
   }
 
   // [절하기] 목례(기본) 또는 큰절(1인칭 시점)

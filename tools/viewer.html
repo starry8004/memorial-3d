@@ -25,9 +25,10 @@ const people = await Promise.all(ids.map((id) => Person.create(id)));
 people.forEach((p, i) => { p.root.position.x = (i - (ids.length - 1) / 2) * 0.8; scene.add(p.root); if (q.get('act')) p.play(q.get('act'), 0); if (p.id === 'chief') addArmband(p); });
 const view = q.get('view') || 'front';
 if (view === 'front') { cam.position.set(0, 1.2, 6.5); cam.lookAt(0, 0.9, 0); }
-if (view === 'side') { people.forEach((p) => (p.root.rotation.y = Math.PI / 2)); cam.position.set(0, 1.2, 6.5); cam.lookAt(0, 0.9, 0); }
+if (view === 'side') { people.forEach((p) => (p.root.rotation.y = Math.PI / 2)); cam.position.set(0, 1.0, Number(q.get('dist') || 6.5)); cam.lookAt(0, 0.9, 0); }
 if (view === 'back') { cam.position.set(0, 1.6, -5); cam.lookAt(0, 0.9, 0); }
 const t = Number(q.get('t') || 0);
+if (q.get('armk')) people.forEach((p) => (p.armK = Number(q.get('armk'))));
 if (q.get('bow')) people.forEach((p) => { p.bow.waist = Number(q.get('bow')); p.bow.neck = Number(q.get('bow')); });
 people.forEach((p) => p.update(t || 0.001));
 const clock = new THREE.Clock();
