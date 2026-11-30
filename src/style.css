@@ -50,6 +50,17 @@ body { overscroll-behavior: none; touch-action: manipulation; }
 .portrait::before { left: -18px; transform: rotate(-45deg); }
 .portrait::after { right: -18px; transform: rotate(45deg); }
 .start__title { font-family: var(--serif); font-weight: 600; font-size: 30px; margin: 0 0 14px; letter-spacing: .06em; }
+.has-link .start__inner { visibility: hidden; }
+.start__info { margin: 0 auto 16px; display: inline-grid; gap: 4px; text-align: left; font-size: 16px; }
+.start__info:empty { display: none; }
+.start__info div { display: flex; gap: 12px; }
+.start__info dt { color: var(--ink-dim); min-width: 2.5em; }
+.start__info dd { margin: 0; }
+.start__create { display: inline-block; margin-top: 22px; font-size: 14px; color: var(--ink-dim); text-decoration: underline; padding: 6px; }
+.start__create[hidden] { display: none; }
+.greeting__text { font-family: var(--serif); font-size: 18px; line-height: 1.7; margin: 0; white-space: pre-line; }
+.greeting__from { text-align: right; color: var(--ink-dim); font-size: 15px; margin: 10px 0 0; }
+.card[hidden] { display: none; }
 .start__intro { font-size: 18px; line-height: 1.7; color: var(--ink-dim); margin: 0 0 36px; white-space: pre-line; }
 
 /* ---------- 2~4. 조문 진행 ---------- */

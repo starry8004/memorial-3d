@@ -2,3 +2,11 @@ node_modules
 dist
 .DS_Store
 *.log
+
+# 실제 사진이 커밋되지 않도록 이미지 파일 차단 (영정 예시는 public/portrait.svg)
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.webp
+*.gif

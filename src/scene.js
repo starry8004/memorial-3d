@@ -25,7 +25,7 @@ const M = {
   hair: new THREE.MeshLambertMaterial({ color: 0x1c1a19 }),
 };
 
-export function createScene(renderer) {
+export function createScene(renderer, { portraitUrl, tabletText } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0a0a);
   scene.fog = new THREE.Fog(0x0a0a0a, 7, 15);
@@ -38,7 +38,7 @@ export function createScene(renderer) {
   buildRoom(scene);
   buildLights(scene);
   buildAltar(scene, flowerTex);
-  buildPortrait(scene);
+  buildPortrait(scene, portraitUrl, tabletText);
   buildFlowerTable(scene, flowerTex);
   const flames = [];
   const incense = buildIncenseTable(scene, glowTex, flames, smoke);
@@ -262,7 +262,7 @@ function buildAltar(scene, flowerTex) {
 }
 
 // ---------------------------------------------------------------- 영정 + 위패
-function buildPortrait(scene) {
+function buildPortrait(scene, portraitUrl, tabletText) {
   const P = LAYOUT.portrait;
   const g = new THREE.Group();
   g.position.copy(v3(P.position));
@@ -272,7 +272,7 @@ function buildPortrait(scene) {
   const frame = new THREE.Mesh(new THREE.BoxGeometry(P.width + border * 2, P.height + border * 2, 0.05), M.frame);
   g.add(frame);
 
-  const tex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'portrait.svg');
+  const tex = new THREE.TextureLoader().load(portraitUrl || import.meta.env.BASE_URL + 'portrait.svg');
   tex.colorSpace = THREE.SRGBColorSpace;
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(P.width, P.height), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xcfcfcf }));
   photo.position.z = 0.026;
@@ -298,7 +298,7 @@ function buildPortrait(scene) {
   tablet.position.copy(v3(T.position));
   const face = new THREE.Mesh(
     new THREE.BoxGeometry(0.11, 0.36, 0.03),
-    [M.darkWood, M.darkWood, M.darkWood, M.darkWood, new THREE.MeshLambertMaterial({ map: TX.tabletTexture(CONTENT.deceased.tabletText) }), M.darkWood],
+    [M.darkWood, M.darkWood, M.darkWood, M.darkWood, new THREE.MeshLambertMaterial({ map: TX.tabletTexture(tabletText || CONTENT.sampleTabletText) }), M.darkWood],
   );
   face.position.y = 0.22;
   const base = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.1), M.darkWood);

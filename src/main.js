@@ -4,6 +4,14 @@ import { CONTENT } from './content.js';
 import { createScene } from './scene.js';
 import { CameraRig, Ceremony } from './actions.js';
 import { tickTweens, wait } from './tween.js';
+import { SAMPLE, readFuneralFromLocation, loadLocalPhoto, formatDateTime, placeText } from './funeral.js';
+
+// ------------------------------------------------------------ 장례 정보 (조문 링크 또는 예시)
+const fromLink = readFuneralFromLocation();
+const F = fromLink || SAMPLE;
+// 영정 사진: 사진을 고른 그 기기에서만 보임 (시안). 그 외에는 기본 실루엣
+const localPhoto = loadLocalPhoto(F.photoId);
+const tabletText = fromLink ? ['故', ...F.name.replace(/\s/g, '').slice(0, 6), '靈', '位'] : CONTENT.sampleTabletText;
 
 // ------------------------------------------------------------ 렌더러
 const canvas = document.getElementById('scene');
@@ -14,7 +22,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 40);
-const world = createScene(renderer);
+const world = createScene(renderer, { portraitUrl: localPhoto, tabletText });
 const rig = new CameraRig(camera);
 const ceremony = new Ceremony({ scene: world.scene, rig, world });
 rig.set(LAYOUT.cameras.entrance);
@@ -63,11 +71,39 @@ document.querySelectorAll('[data-text]').forEach((el) => {
   const val = el.dataset.text.split('.').reduce((o, k) => o?.[k], CONTENT);
   if (typeof val === 'string') el.textContent = val;
 });
-const A = CONTENT.account;
-document.querySelector('.account__bank').textContent = A.bank;
-document.querySelector('.account__number').textContent = A.number;
-document.querySelector('.account__holder').textContent = `예금주 ${A.holder}`;
-document.querySelector('.account__note').textContent = A.note;
+// 장례 정보 채우기
+document.title = `고(故) ${F.name}님 온라인 조문 (시안)`;
+$('start-title').textContent = `고(故) ${F.name}님`;
+if (localPhoto) $('start-photo').src = localPhoto;
+const info = [
+  ['빈소', placeText(F)],
+  ['발인', formatDateTime(F.departure)],
+  ['장지', F.burial],
+  ['상주', F.chief],
+].filter(([, v]) => v);
+const infoEl = $('start-info');
+infoEl.innerHTML = '';
+for (const [k, v] of info) {
+  const row = document.createElement('div');
+  const dt = document.createElement('dt');
+  const dd = document.createElement('dd');
+  dt.textContent = k;
+  dd.textContent = v; // 링크에서 온 값은 항상 textContent로만 넣음
+  row.append(dt, dd);
+  infoEl.append(row);
+}
+$('link-create').hidden = !!fromLink; // 조문객에게는 개설 링크를 보이지 않음
+document.documentElement.classList.remove('has-link');
+
+$('greeting-card').hidden = !F.greeting;
+$('greeting-text').textContent = F.greeting;
+$('greeting-from').textContent = F.chief ? `상주 ${F.chief} 올림` : '';
+
+$('account-card').hidden = !F.showAccount || !F.account;
+document.querySelector('.account__bank').textContent = F.bank;
+document.querySelector('.account__number').textContent = F.account;
+document.querySelector('.account__holder').textContent = F.holder ? `예금주 ${F.holder}` : '';
+document.querySelector('.account__note').textContent = fromLink ? '' : CONTENT.accountNoteSample;
 progress.innerHTML = CONTENT.steps.map((s) => `<li>${s.button.replace('하기', '')}</li>`).join('');
 
 function show(name) {
@@ -153,7 +189,7 @@ $('guestbook').addEventListener('submit', (e) => {
 });
 
 $('btn-copy').addEventListener('click', async () => {
-  const text = `${A.bank} ${A.number}`;
+  const text = `${F.bank} ${F.account}`.trim();
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -164,7 +200,7 @@ $('btn-copy').addEventListener('click', async () => {
     document.execCommand('copy');
     ta.remove();
   }
-  toast('계좌번호를 복사했습니다 (가상 계좌)');
+  toast('계좌번호를 복사했습니다');
 });
 
 $('btn-restart').addEventListener('click', () => {

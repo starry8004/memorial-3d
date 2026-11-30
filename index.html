@@ -8,6 +8,10 @@
     <link rel="icon" href="data:," />
     <title>온라인 조문관 (시안)</title>
     <link rel="stylesheet" href="./src/style.css" />
+    <script>
+      // 조문 링크(#d=...)로 들어왔으면 예시 문구가 잠깐 보이지 않도록 시작 화면을 숨겨 둠 (main.js가 채운 뒤 표시)
+      if (/[#&]d=/.test(location.hash)) document.documentElement.classList.add('has-link');
+    </script>
   </head>
   <body>
     <canvas id="scene"></canvas>
@@ -16,11 +20,16 @@
     <section id="start" class="screen screen--start">
       <div class="start__inner">
         <figure class="portrait">
-          <img src="./portrait.svg" alt="영정 (가상 이미지)" width="150" height="195" />
+          <img id="start-photo" src="./portrait.svg" alt="영정" width="150" height="195" />
         </figure>
-        <h1 class="start__title" data-text="deceased.title">고(故) 홍길동님</h1>
+        <h1 class="start__title" id="start-title">고(故) 홍길동님</h1>
+        <dl class="start__info" id="start-info">
+          <div><dt>빈소</dt><dd>가상장례식장 특1호실</dd></div>
+          <div><dt>발인</dt><dd>12월 3일(목) 07:00</dd></div>
+        </dl>
         <p class="start__intro" data-text="intro">먼 곳에서도 마음을 전하실 수 있습니다.<br />아래 버튼을 누르면 빈소로 안내합니다.</p>
         <button id="btn-enter" class="btn btn--primary" disabled>준비 중입니다…</button>
+        <a id="link-create" class="start__create" href="./create.html">장례식장 · 상주용 — 조문 링크 만들기</a>
       </div>
     </section>
 
@@ -43,6 +52,12 @@
         <h2 class="finish__title">조문을 마치셨습니다</h2>
         <p class="finish__sub">고인의 명복을 빕니다.</p>
 
+        <div class="card greeting" id="greeting-card">
+          <h3 class="card__title">상주 인사말</h3>
+          <p class="greeting__text" id="greeting-text"></p>
+          <p class="greeting__from" id="greeting-from"></p>
+        </div>
+
         <div class="card">
           <h3 class="card__title">방명록</h3>
           <form id="guestbook" class="guestbook" autocomplete="off">
@@ -53,8 +68,8 @@
           <p id="guestbook-done" class="done" hidden>남겨 주셔서 감사합니다.</p>
         </div>
 
-        <div class="card">
-          <h3 class="card__title" data-text="account.label">조의금 안내 (예시)</h3>
+        <div class="card" id="account-card">
+          <h3 class="card__title">조의금 안내</h3>
           <div class="account">
             <div>
               <div class="account__bank"></div>
