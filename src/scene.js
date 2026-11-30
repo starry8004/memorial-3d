@@ -29,7 +29,7 @@ const M = {
   hair: new THREE.MeshLambertMaterial({ color: 0x1c1a19 }),
 };
 
-export function createScene(renderer, { portraitUrl, tabletText, funeral } = {}) {
+export function createScene(renderer, { portraitUrl, tabletText, funeral, aiPortrait } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0a09);
   scene.fog = new THREE.Fog(0x0b0a09, 9, 30);
@@ -43,7 +43,7 @@ export function createScene(renderer, { portraitUrl, tabletText, funeral } = {})
   const space = buildSpace(scene, { flowerTex, funeral, portraitSrc });
   buildLights(scene);
   buildAltar(scene, flowerTex);
-  buildPortrait(scene, portraitSrc, tabletText);
+  buildPortrait(scene, portraitSrc, tabletText, aiPortrait);
   buildFlowerTable(scene);
   const flames = [];
   const incense = buildIncenseTable(scene, glowTex, flames, smoke);
@@ -177,7 +177,7 @@ function buildAltar(scene, flowerTex) {
 }
 
 // ---------------------------------------------------------------- 영정 + 위패
-function buildPortrait(scene, portraitUrl, tabletText) {
+function buildPortrait(scene, portraitUrl, tabletText, aiPortrait) {
   const P = LAYOUT.portrait;
   const g = new THREE.Group();
   g.position.copy(v3(P.position));
@@ -200,6 +200,24 @@ function buildPortrait(scene, portraitUrl, tabletText) {
     r.position.set((s * (P.width + border)) / 2 - s * 0.08, P.height / 2 + border / 2 - 0.08, 0.035);
     r.rotation.z = -s * Math.PI / 4;
     g.add(r);
+  }
+
+  // AI 생성 가상 인물임을 영정 아래에 작게 표시
+  if (aiPortrait) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 48;
+    const x = c.getContext('2d');
+    x.fillStyle = '#9a958b';
+    x.font = '26px sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('AI로 만든 가상 인물 (시안)', 256, 24);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.047), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+    label.position.set(0, -P.height / 2 - border - 0.1, 0.18);
+    g.add(label);
   }
 
   // 받침대

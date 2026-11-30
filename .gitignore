@@ -10,3 +10,5 @@ dist
 *.heic
 *.webp
 *.gif
+# 예외: AI로 생성한 가상 인물 예시 영정 (실존 인물 아님, README 참고)
+!public/sample-portrait.jpg

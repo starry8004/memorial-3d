@@ -12,7 +12,10 @@ const fromLink = readFuneralFromLocation();
 const F = fromLink || SAMPLE;
 // 영정 사진: 사진을 고른 그 기기에서만 보임 (시안). 그 외에는 기본 실루엣
 const localPhoto = loadLocalPhoto(F.photoId);
-const photoSrc = localPhoto || './portrait.svg';
+// 예시(링크 없음)에서는 AI로 만든 가상 인물 영정, 조문 링크에서 사진이 없으면 실루엣
+const SAMPLE_PORTRAIT = './sample-portrait.jpg';
+const photoSrc = localPhoto || (fromLink ? './portrait.svg' : SAMPLE_PORTRAIT);
+const isSamplePortrait = photoSrc === SAMPLE_PORTRAIT;
 const tabletText = fromLink ? ['故', ...F.name.replace(/\s/g, '').slice(0, 6), '靈', '位'] : CONTENT.sampleTabletText;
 
 // ------------------------------------------------------------ 렌더러
@@ -24,7 +27,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 60);
-const world = createScene(renderer, { portraitUrl: localPhoto, tabletText, funeral: F });
+const world = createScene(renderer, { portraitUrl: photoSrc, tabletText, funeral: F, aiPortrait: isSamplePortrait });
 const rig = new CameraRig(camera);
 const ceremony = new Ceremony({ scene: world.scene, rig, world });
 const I = LAYOUT.camera.intro;
@@ -134,6 +137,7 @@ document.querySelectorAll('[data-text]').forEach((el) => {
 document.title = `고(故) ${F.name}님 온라인 조문 (시안)`;
 $('start-title').textContent = `고(故) ${F.name}님`;
 $('start-photo').src = photoSrc;
+$('ai-note').hidden = !isSamplePortrait;
 fillRows($('start-info'), [
   ['빈소', placeText(F)],
   ['발인', formatDateTime(F.departure)],
