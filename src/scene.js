@@ -4,6 +4,8 @@ import { LAYOUT } from './layout.js';
 import { CONTENT } from './content.js';
 import * as TX from './textures.js';
 import { Smoke } from './smoke.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildSpace } from './space.js';
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -19,147 +21,60 @@ const M = {
   incense: new THREE.MeshLambertMaterial({ color: 0x5a3b26 }),
   ember: new THREE.MeshBasicMaterial({ color: 0xff5a1f }),
   stem: new THREE.MeshLambertMaterial({ color: 0x3f6b35 }),
+  leaf: new THREE.MeshLambertMaterial({ color: 0x2f5a2a, side: THREE.DoubleSide }),
+  petal: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   suit: new THREE.MeshLambertMaterial({ color: 0x141416 }),
   shirt: new THREE.MeshLambertMaterial({ color: 0xe8e8e6 }),
   head: new THREE.MeshLambertMaterial({ color: 0x6e655e }),
   hair: new THREE.MeshLambertMaterial({ color: 0x1c1a19 }),
 };
 
-export function createScene(renderer, { portraitUrl, tabletText } = {}) {
+export function createScene(renderer, { portraitUrl, tabletText, funeral } = {}) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0a0a);
-  scene.fog = new THREE.Fog(0x0a0a0a, 7, 15);
+  scene.background = new THREE.Color(0x0b0a09);
+  scene.fog = new THREE.Fog(0x0b0a09, 9, 30);
 
   const flowerTex = TX.chrysanthemumTexture();
   const glowTex = TX.glowTexture();
   const smoke = new Smoke(renderer);
   scene.add(smoke.points);
 
-  buildRoom(scene);
+  const portraitSrc = portraitUrl || import.meta.env.BASE_URL + 'portrait.svg';
+  const space = buildSpace(scene, { flowerTex, funeral, portraitSrc });
   buildLights(scene);
   buildAltar(scene, flowerTex);
-  buildPortrait(scene, portraitUrl, tabletText);
-  buildFlowerTable(scene, flowerTex);
+  buildPortrait(scene, portraitSrc, tabletText);
+  buildFlowerTable(scene);
   const flames = [];
   const incense = buildIncenseTable(scene, glowTex, flames, smoke);
-  const mourner = buildMourner(scene);
 
-  return {
-    scene,
-    smoke,
-    flames,
-    mourner,
-    incense, // { censerTop: Vector3 }
-    flowerTex,
-    glowTex,
-  };
+  return { scene, smoke, flames, incense, flowerTex, glowTex, space };
 }
 
-// ---------------------------------------------------------------- 방
-function buildRoom(scene) {
-  const { width: W, depth: D, height: H, centerZ } = LAYOUT.room;
-  const floorMat = new THREE.MeshStandardMaterial({ map: TX.floorTexture(), roughness: 0.55, metalness: 0.0 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.z = centerZ;
-  scene.add(floor);
-
-  const wallMat = new THREE.MeshLambertMaterial({ map: TX.wallTexture(), color: 0x8f8a82 });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallMat);
-  back.position.set(0, H / 2, centerZ - D / 2);
-  scene.add(back);
-
-  const sideMat = wallMat.clone();
-  sideMat.map = wallMat.map.clone();
-  sideMat.map.repeat.set(12, 1);
-  sideMat.map.needsUpdate = true;
-  for (const s of [-1, 1]) {
-    const side = new THREE.Mesh(new THREE.PlaneGeometry(D, H), sideMat);
-    side.position.set((s * W) / 2, H / 2, centerZ);
-    side.rotation.y = -s * (Math.PI / 2);
-    scene.add(side);
-  }
-
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ color: 0x3a3733, emissive: 0x141210 }));
-  ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(0, H, centerZ);
-  scene.add(ceil);
-
-  // 천장 매립등 (빛나는 원판만 — 실제 광원은 추가하지 않음)
-  const dlGeo = new THREE.CircleGeometry(0.06, 20);
-  const dlMat = new THREE.MeshBasicMaterial({ color: 0xffe9c8 });
-  const dlGlowMat = new THREE.MeshBasicMaterial({ color: 0x5a4a36, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
-  const dlGlowGeo = new THREE.CircleGeometry(0.16, 24);
-  for (const x of [-2.2, 0, 2.2]) {
-    for (let z = centerZ - D / 2 + 1.5; z < centerZ + D / 2; z += 2.2) {
-      const d = new THREE.Mesh(dlGeo, dlMat);
-      d.rotation.x = Math.PI / 2;
-      d.position.set(x, H - 0.005, z);
-      const glow = new THREE.Mesh(dlGlowGeo, dlGlowMat);
-      glow.rotation.x = Math.PI / 2;
-      glow.position.set(x, H - 0.003, z);
-      scene.add(glow, d);
-    }
-  }
-
-  // 제단 뒤 검은 휘장 (주름진 천)
-  const curtainGeo = new THREE.PlaneGeometry(5.6, H, 120, 1);
-  const pos = curtainGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 9) * 0.04);
-  curtainGeo.computeVertexNormals();
-  const curtain = new THREE.Mesh(curtainGeo, new THREE.MeshLambertMaterial({ color: 0x151515 }));
-  curtain.position.set(0, H / 2, centerZ - D / 2 + 0.12);
-  scene.add(curtain);
-
-  // 제단 뒤 벽 위쪽의 은은한 간접조명 (광원 없이 반투명 판으로 표현)
-  const washTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = 8;
-    c.height = 128;
-    const g = c.getContext('2d');
-    const grd = g.createLinearGradient(0, 0, 0, 128);
-    grd.addColorStop(0, 'rgba(255,214,160,0.9)');
-    grd.addColorStop(1, 'rgba(255,214,160,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 8, 128);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
-  const wash = new THREE.Mesh(
-    new THREE.PlaneGeometry(W - 0.4, 1.6),
-    new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
-  );
-  wash.position.set(0, H - 0.8, centerZ - D / 2 + 0.16);
-  scene.add(wash);
-  const cove = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, 0.05), new THREE.MeshBasicMaterial({ color: 0xc9a77a }));
-  cove.position.set(0, H - 0.03, centerZ - D / 2 + 0.17);
-  scene.add(cove);
-
-  // 걸레받이(바닥 몰딩) — 공간감
-  const baseMat = new THREE.MeshLambertMaterial({ color: 0x1b1a19 });
-  for (const s of [-1, 1]) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, D), baseMat);
-    b.position.set((s * W) / 2 - s * 0.02, 0.06, centerZ);
-    scene.add(b);
-  }
-}
-
-// ---------------------------------------------------------------- 조명 (광원 3개, 그림자 없음)
+// ---------------------------------------------------------------- 조명 (광원 5개, 그림자 없음)
 function buildLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xfff1de, 0x1a1816, 0.8));
+  scene.add(new THREE.HemisphereLight(0xfff1de, 0x1a1816, 0.75));
 
   // 제단을 비추는 따뜻한 스포트라이트
   const p = LAYOUT.portrait.position;
   const spot = new THREE.SpotLight(0xffe6c4, 60, 12, 0.6, 0.7, 1.5);
-  spot.position.set(0, LAYOUT.room.height - 0.1, p[2] + 3.4);
+  spot.position.set(0, LAYOUT.hall.height - 0.1, p[2] + 3.4);
   spot.target.position.set(0, 1.4, p[2]);
   scene.add(spot, spot.target);
 
-  // 상·상주 주변을 은은하게 (천장에 밝은 점이 생기지 않게 낮게)
-  const fill = new THREE.PointLight(0xffe2bd, 5, 7, 1.8);
-  fill.position.set(0.4, 2.3, -0.6);
+  // 상·상주·조문객 주변을 은은하게
+  const fill = new THREE.PointLight(0xffe2bd, 6, 8, 1.6);
+  fill.position.set(0.4, 2.4, -0.2);
   scene.add(fill);
+
+  // 복도·로비 (천장 조명 대신 점광원 두 개)
+  const C = LAYOUT.corridor;
+  const corr = new THREE.PointLight(0xffe7c8, 7, 9, 1.4);
+  corr.position.set(0, C.height - 0.4, (C.zFrom + C.zTo) / 2);
+  const L = LAYOUT.lobby;
+  const lob = new THREE.PointLight(0xffe9cf, 14, 16, 1.2);
+  lob.position.set(0, L.height - 0.5, (L.zFrom + L.zTo) / 2);
+  scene.add(corr, lob);
 }
 
 // ---------------------------------------------------------------- 계단식 국화 제단
@@ -272,7 +187,7 @@ function buildPortrait(scene, portraitUrl, tabletText) {
   const frame = new THREE.Mesh(new THREE.BoxGeometry(P.width + border * 2, P.height + border * 2, 0.05), M.frame);
   g.add(frame);
 
-  const tex = new THREE.TextureLoader().load(portraitUrl || import.meta.env.BASE_URL + 'portrait.svg');
+  const tex = new THREE.TextureLoader().load(portraitUrl);
   tex.colorSpace = THREE.SRGBColorSpace;
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(P.width, P.height), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xcfcfcf }));
   photo.position.z = 0.026;
@@ -308,14 +223,14 @@ function buildPortrait(scene, portraitUrl, tabletText) {
 }
 
 // ---------------------------------------------------------------- 헌화대
-function buildFlowerTable(scene, flowerTex) {
+function buildFlowerTable(scene) {
   const F = LAYOUT.flowerTable;
   const table = new THREE.Mesh(new THREE.BoxGeometry(F.width, F.height, F.depth), M.whiteCloth);
   table.position.set(F.position[0], F.height / 2, F.position[2]);
   scene.add(table);
   // 먼저 올려진 국화 몇 송이
   [-0.55, -0.32, 0.3, 0.52].forEach((x, i) => {
-    const f = makeChrysanthemum(flowerTex);
+    const f = makeChrysanthemum();
     f.position.set(F.position[0] + x, F.height + 0.02, F.position[2]);
     f.rotation.set(-Math.PI / 2, 0, 0);
     f.rotateZ((i - 1.5) * 0.06);
@@ -323,29 +238,77 @@ function buildFlowerTable(scene, flowerTex) {
   });
 }
 
-/** 국화 한 송이 (줄기 +z 방향, 꽃은 -z 방향으로 누운 상태 기준 그룹 반환) */
-export function makeChrysanthemum(flowerTex) {
+/** 국화 한 송이 — 꽃잎을 여러 겹 둘러 세운 입체 꽃 (그룹 로컬: 꽃이 +y 끝, 줄기는 -y 쪽) */
+export function makeChrysanthemum() {
   const g = new THREE.Group();
-  // 그룹 로컬: 꽃이 +y 끝, 줄기는 -y 쪽
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.42, 6), M.stem);
   stem.position.y = -0.21;
   g.add(stem);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), new THREE.MeshLambertMaterial({ color: 0xf4f2ec }));
-  head.scale.set(1, 0.55, 1);
-  head.position.y = 0.01;
+  const head = new THREE.Mesh(flowerHeadGeometry(), M.petal);
+  head.position.y = -0.005;
   g.add(head);
-  const disc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.06, 14),
-    new THREE.MeshLambertMaterial({ map: flowerTex, alphaTest: 0.5, side: THREE.DoubleSide }),
-  );
-  disc.rotation.x = -Math.PI / 2;
-  disc.position.y = 0.03;
-  g.add(disc);
-  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), M.stem);
-  leaf.scale.set(1.4, 0.2, 0.6);
-  leaf.position.set(0.02, -0.16, 0);
-  g.add(leaf);
+  // 꽃받침 + 잎 두 장
+  const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.03, 8), M.stem);
+  calyx.rotation.x = Math.PI;
+  calyx.position.y = -0.012;
+  g.add(calyx);
+  for (const [y, s] of [[-0.15, 1], [-0.24, -1]]) {
+    const leaf = new THREE.Mesh(leafGeometry(), M.leaf);
+    leaf.position.set(0, y, 0);
+    leaf.rotation.set(0, s > 0 ? 0 : Math.PI, s * 0.9);
+    g.add(leaf);
+  }
   return g;
+}
+
+let _flowerHead;
+function flowerHeadGeometry() {
+  if (_flowerHead) return _flowerHead;
+  const parts = [];
+  const rings = [
+    { n: 9, len: 0.014, wid: 0.006, tilt: 0.25 },
+    { n: 12, len: 0.022, wid: 0.007, tilt: 0.55 },
+    { n: 15, len: 0.03, wid: 0.008, tilt: 0.85 },
+    { n: 18, len: 0.038, wid: 0.0085, tilt: 1.12 },
+    { n: 22, len: 0.046, wid: 0.009, tilt: 1.38 },
+    { n: 24, len: 0.05, wid: 0.009, tilt: 1.62 },
+  ];
+  const col = new THREE.Color();
+  rings.forEach((r, ri) => {
+    for (let i = 0; i < r.n; i++) {
+      const p = new THREE.PlaneGeometry(r.wid, r.len, 1, 3);
+      // 가운데가 살짝 오목하고 끝이 뾰족한 꽃잎
+      const pos = p.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        const y = pos.getY(k) / r.len + 0.5; // 0(밑)~1(끝)
+        pos.setX(k, pos.getX(k) * Math.sin(Math.PI * Math.min(1, y * 1.1 + 0.05)) * (1 - y * 0.35));
+        pos.setZ(k, -Math.abs(pos.getX(k)) * 0.6 + y * y * 0.004);
+      }
+      p.translate(0, r.len / 2, 0);
+      p.rotateX(r.tilt + (Math.random() - 0.5) * 0.12);
+      p.rotateY((i / r.n) * Math.PI * 2 + ri * 0.4);
+      // 안쪽은 연둣빛, 바깥은 흰색
+      const c = col.setHSL(0.15, 0.25 - ri * 0.04, 0.72 + ri * 0.045);
+      const colors = new Float32Array(pos.count * 3);
+      for (let k = 0; k < pos.count; k++) colors.set([c.r, c.g, c.b], k * 3);
+      p.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      parts.push(p);
+    }
+  });
+  _flowerHead = mergeGeometries(parts);
+  _flowerHead.computeVertexNormals();
+  return _flowerHead;
+}
+
+let _leaf;
+function leafGeometry() {
+  if (_leaf) return _leaf;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.quadraticCurveTo(0.025, 0.02, 0.07, 0);
+  shape.quadraticCurveTo(0.025, -0.02, 0, 0);
+  _leaf = new THREE.ShapeGeometry(shape, 4);
+  return _leaf;
 }
 
 // ---------------------------------------------------------------- 분향대 (향로·촛대)
@@ -420,82 +383,3 @@ export function makeIncenseStick(glowTex) {
   };
 }
 
-// ---------------------------------------------------------------- 상주 (단순한 형태, 얼굴 없음)
-function buildMourner(scene) {
-  const S = LAYOUT.mourner;
-  const root = new THREE.Group();
-  root.position.copy(v3(S.position));
-  root.rotation.y = S.facingY;
-  scene.add(root);
-
-  // 다리
-  for (const s of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.78, 4, 8), M.suit);
-    leg.position.set(s * 0.09, 0.45, 0);
-    root.add(leg);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.24), M.black);
-    shoe.position.set(s * 0.09, 0.03, 0.04);
-    root.add(shoe);
-  }
-
-  // 허리 회전축 (절할 때 이 축이 숙여짐)
-  const hip = new THREE.Group();
-  hip.position.y = 0.9;
-  root.add(hip);
-
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.42, 4, 12), M.suit);
-  torso.scale.set(1.12, 1, 0.66);
-  torso.position.y = 0.33;
-  hip.add(torso);
-  // 셔츠 + 넥타이 (V존)
-  const shirt = new THREE.Mesh(new THREE.CircleGeometry(0.07, 3), M.shirt);
-  shirt.rotation.z = -Math.PI / 2; // 아래를 향한 삼각형 = V존
-  shirt.position.set(0, 0.56, 0.115);
-  shirt.scale.set(1.5, 0.9, 1);
-  hip.add(shirt);
-  const tie = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.01), M.black);
-  tie.position.set(0, 0.5, 0.122);
-  hip.add(tie);
-
-  // 목 + 머리 (매끈한 구, 얼굴 표현 없음)
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 10), M.head);
-  neck.position.y = 0.68;
-  hip.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), M.head);
-  head.scale.set(0.92, 1.12, 1);
-  head.position.y = 0.82;
-  hip.add(head);
-  // 짧은 머리 (윗부분을 덮는 어두운 반구)
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.104, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), M.hair);
-  hair.scale.copy(head.scale);
-  hair.position.copy(head.position);
-  hair.rotation.x = -0.25;
-  hip.add(hair);
-
-  // 팔: 몸 앞으로 모은 공수 자세
-  const armBand = new THREE.MeshLambertMaterial({ color: 0xdedbd4 });
-  for (const s of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(s * 0.22, 0.56, 0);
-    arm.rotation.set(-0.38, 0, -s * 0.3); // 손이 배 앞에서 모이도록 안쪽으로
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.46, 4, 8), M.suit);
-    upper.position.y = -0.27;
-    arm.add(upper);
-    if (s === -1) {
-      // 상주 완장 (왼팔, 흰 줄 두 개)
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.012, 12), armBand);
-      const band2 = band.clone();
-      band.position.y = -0.14;
-      band2.position.y = -0.17;
-      arm.add(band, band2);
-    }
-    hip.add(arm);
-  }
-  // 모은 손
-  const hands = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.head);
-  hands.scale.set(1.2, 0.8, 0.8);
-  hands.position.set(0, 0.08, 0.17);
-  hip.add(hands);
-
-  return { root, hip };
-}

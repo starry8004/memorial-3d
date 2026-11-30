@@ -10,6 +10,7 @@ export const SAMPLE = {
   name: '홍길동',
   hall: '가상장례식장',
   room: '특1호실',
+  encoffin: '2026-12-02T14:00',
   departure: '2026-12-03T07:00',
   burial: '가상추모공원',
   chief: '홍OO',
@@ -23,7 +24,7 @@ export const SAMPLE = {
 
 // 링크를 짧게 하기 위한 키 축약
 const KEYS = {
-  name: 'n', hall: 'h', room: 'r', departure: 'd', burial: 'p', chief: 'c',
+  name: 'n', hall: 'h', room: 'r', encoffin: 'e', departure: 'd', burial: 'p', chief: 'c',
   greeting: 'm', bank: 'b', account: 'k', holder: 'o', showAccount: 's', photoId: 'i',
 };
 

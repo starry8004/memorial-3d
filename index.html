@@ -27,7 +27,13 @@
           <div><dt>빈소</dt><dd>가상장례식장 특1호실</dd></div>
           <div><dt>발인</dt><dd>12월 3일(목) 07:00</dd></div>
         </dl>
-        <p class="start__intro" data-text="intro">먼 곳에서도 마음을 전하실 수 있습니다.<br />아래 버튼을 누르면 빈소로 안내합니다.</p>
+        <p class="start__intro" data-text="intro">조문하실 모습을 고르신 뒤<br />아래 버튼을 눌러 주세요.</p>
+        <div class="pick" role="radiogroup" aria-label="조문객 모습">
+          <button type="button" class="pick__item is-on" data-id="m" role="radio" aria-checked="true"><span class="pick__img"></span><span>남성</span></button>
+          <button type="button" class="pick__item" data-id="f" role="radio" aria-checked="false"><span class="pick__img"></span><span>여성</span></button>
+          <button type="button" class="pick__item" data-id="m_mid" role="radio" aria-checked="false"><span class="pick__img"></span><span>중년 남성</span></button>
+          <button type="button" class="pick__item" data-id="f_mid" role="radio" aria-checked="false"><span class="pick__img"></span><span>중년 여성</span></button>
+        </div>
         <button id="btn-enter" class="btn btn--primary" disabled>준비 중입니다…</button>
         <a id="link-create" class="start__create" href="./create.html">장례식장 · 상주용 — 조문 링크 만들기</a>
       </div>
@@ -35,14 +41,29 @@
 
     <!-- 2~4. 조문 진행 -->
     <section id="ceremony" class="screen screen--ceremony" hidden>
+      <!-- 상단 고정 정보 띠 -->
+      <header class="band" id="band">
+        <img class="band__photo" id="band-photo" src="./portrait.svg" alt="" width="44" height="57" />
+        <div class="band__text">
+          <div class="band__title"><strong id="band-name">故 홍길동 님</strong><span id="band-place"></span></div>
+          <div class="band__rows" id="band-rows"></div>
+        </div>
+      </header>
       <div id="caption" class="caption" hidden>
         <span class="caption__who"></span>
         <span class="caption__text"></span>
       </div>
       <div class="dock">
+        <div class="tools">
+          <button id="btn-view" class="btn btn--tool" type="button">측면 시점</button>
+          <button id="btn-bgm" class="btn btn--tool" type="button" aria-pressed="false">배경음악 재생</button>
+        </div>
         <ol class="progress" aria-label="조문 단계"></ol>
         <p id="hint" class="hint"></p>
-        <button id="btn-step" class="btn btn--primary"></button>
+        <div class="actions">
+          <button id="btn-step" class="btn btn--primary"></button>
+          <button id="btn-alt" class="btn btn--secondary" hidden></button>
+        </div>
       </div>
     </section>
 
@@ -87,6 +108,7 @@
 
     <div class="draft-badge" data-text="draftNotice">시안 · 실제 서비스 화면과 다를 수 있음</div>
     <div id="toast" class="toast" hidden></div>
+    <audio id="bgm" loop preload="none"></audio>
 
     <script type="module" src="./src/main.js"></script>
   </body>

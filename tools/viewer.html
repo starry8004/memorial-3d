@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8" /><title>인물 모델 점검 (개발용)</title>
+<style>html,body{margin:0;background:#222;height:100%}canvas{display:block}</style></head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { Person, addArmband } from '../src/people.js';
+import { tickTweens } from '../src/tween.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight);
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x444444);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 2));
+const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(2, 4, 3); scene.add(dl);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshLambertMaterial({ color: 0x666666 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 50);
+const ids = (q.get('ids') || 'm,f,m_mid,f_mid,chief').split(',');
+const people = await Promise.all(ids.map((id) => Person.create(id)));
+people.forEach((p, i) => { p.root.position.x = (i - (ids.length - 1) / 2) * 0.8; scene.add(p.root); if (q.get('act')) p.play(q.get('act'), 0); if (p.id === 'chief') addArmband(p); });
+const view = q.get('view') || 'front';
+if (view === 'front') { cam.position.set(0, 1.2, 6.5); cam.lookAt(0, 0.9, 0); }
+if (view === 'side') { people.forEach((p) => (p.root.rotation.y = Math.PI / 2)); cam.position.set(0, 1.2, 6.5); cam.lookAt(0, 0.9, 0); }
+if (view === 'back') { cam.position.set(0, 1.6, -5); cam.lookAt(0, 0.9, 0); }
+const t = Number(q.get('t') || 0);
+if (q.get('bow')) people.forEach((p) => { p.bow.waist = Number(q.get('bow')); p.bow.neck = Number(q.get('bow')); });
+people.forEach((p) => p.update(t || 0.001));
+const clock = new THREE.Clock();
+window.people = people;
+r.setAnimationLoop((now) => { tickTweens(now); const dt = q.get('freeze') ? 0 : clock.getDelta(); people.forEach((p) => p.update(dt)); r.render(scene, cam); });
+window.viewerReady = true;
+</script>
+</body>
+</html>

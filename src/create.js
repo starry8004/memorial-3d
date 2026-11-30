@@ -68,6 +68,7 @@ function shareMessage(f) {
   const lines = [`고(故) ${f.name}님께서 별세하셨기에 삼가 알려드립니다.`, ''];
   const place = placeText(f);
   if (place) lines.push(`빈소: ${place}`);
+  if (f.encoffin) lines.push(`입관: ${formatDateTime(f.encoffin)}`);
   if (f.departure) lines.push(`발인: ${formatDateTime(f.departure)}`);
   if (f.burial) lines.push(`장지: ${f.burial}`);
   if (f.chief) lines.push(`상주: ${f.chief}`);
